@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TypeRush — Typing Speed Test</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #141414;
+      --border: #2a2a2a;
+      --accent: #f0c040;
+      --accent2: #e06030;
+      --text: #e8e8e8;
+      --muted: #555;
+      --correct: #5dba74;
+      --wrong: #e05555;
+      --cursor-color: #f0c040;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 60px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(240,192,64,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(240,192,64,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 860px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 48px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+    }
+
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.8rem;
+      letter-spacing: 3px;
+      color: var(--accent);
+      line-height: 1;
+      text-shadow: 0 0 30px rgba(240,192,64,0.3);
+    }
+
+    .logo span { color: var(--accent2); }
+
+    .tagline {
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .stat-box {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s;
+    }
+
+    .stat-box::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px;
+      height: 100%;
+      background: var(--accent);
+    }
+
+    .stat-box:nth-child(2)::before { background: var(--accent2); }
+    .stat-box:nth-child(3)::before { background: var(--correct); }
+    .stat-box:nth-child(4)::before { background: #888; }
+
+    .stat-label {
+      font-size: 0.6rem;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.2rem;
+      letter-spacing: 1px;
+      line-height: 1;
+      color: var(--text);
+    }
+
+    .stat-value span {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    /* Mode selector */
+    .modes {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      align-items: center;
+    }
+
+    .mode-label {
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-right: 4px;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      padding: 6px 14px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+    }
+
+    .mode-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--bg);
+      font-weight: 700;
+    }
+
+    /* Typing area */
+    .typing-container {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 32px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .progress-bar {
+      position: absolute;
+      top: 0; left: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    #word-display {
+      font-size: 1.2rem;
+      line-height: 2.2;
+      letter-spacing: 0.5px;
+      user-select: none;
+      pointer-events: none;
+      word-break: break-word;
+    }
+
+    .word {
+      display: inline-block;
+      margin-right: 8px;
+      position: relative;
+    }
+
+    .char { position: relative; transition: color 0.05s; }
+    .char.correct { color: var(--correct); }
+    .char.wrong { color: var(--wrong); text-decoration: underline; text-decoration-color: var(--wrong); }
+    .char.pending { color: var(--muted); }
+
+    .char.cursor::after {
+      content: '';
+      position: absolute;
+      left: 0; top: 4px; bottom: 4px;
+      width: 2px;
+      background: var(--cursor-color);
+      animation: blink 0.8s step-end infinite;
+      box-shadow: 0 0 8px var(--cursor-color);
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    #hidden-input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px; height: 1px;
+    }
+
+    .click-hint {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 16px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      animation: fadeInUp 0.6s ease forwards;
+    }
+
+    /* Timer */
+    .timer-ring {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 20px 0;
+    }
+
+    #time-display {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 5rem;
+      color: var(--accent);
+      letter-spacing: 4px;
+      text-shadow: 0 0 40px rgba(240,192,64,0.2);
+      transition: color 0.3s;
+      line-height: 1;
+    }
+
+    #time-display.urgent { color: var(--accent2); text-shadow: 0 0 40px rgba(224,96,48,0.3); }
+    #time-display.hide { display: none; }
+
+    /* Action buttons */
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 24px;
+    }
+
+    .btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 12px 28px;
+      border: 1px solid;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: transparent;
+    }
+
+    .btn-primary {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn-primary:hover {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .btn-ghost {
+      border-color: var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover {
+      border-color: var(--text);
+      color: var(--text);
+    }
+
+    /* Results overlay */
+    #results {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 40px;
+      text-align: center;
+      animation: fadeInUp 0.4s ease forwards;
+    }
+
+    #results.show { display: block; }
+
+    .result-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.2rem;
+      letter-spacing: 6px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .result-wpm {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 6rem;
+      color: var(--accent);
+      letter-spacing: 4px;
+      line-height: 1;
+      text-shadow: 0 0 60px rgba(240,192,64,0.25);
+    }
+
+    .result-sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-bottom: 32px;
+    }
+
+    .result-details {
+      display: flex;
+      gap: 32px;
+      justify-content: center;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+
+    .result-item { text-align: center; }
+    .result-item .val {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.5rem;
+      display: block;
+      line-height: 1;
+    }
+    .result-item .lbl {
+      font-size: 0.6rem;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .result-item:nth-child(1) .val { color: var(--correct); }
+    .result-item:nth-child(2) .val { color: var(--wrong); }
+    .result-item:nth-child(3) .val { color: var(--text); }
+
+    /* Grade badge */
+    .grade {
+      display: inline-block;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.5rem;
+      letter-spacing: 3px;
+      padding: 6px 20px;
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      margin-bottom: 28px;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 48px;
+      text-align: center;
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .stats-bar { flex-wrap: wrap; }
+      .stat-box { min-width: calc(50% - 6px); }
+      #time-display { font-size: 3.5rem; }
+      .result-wpm { font-size: 4rem; }
+      #word-display { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <header>
+    <div>
+      <div class="logo">Type<span>Rush</span></div>
+      <div class="tagline">Measure your speed &amp; accuracy</div>
+    </div>
+  </header>
+
+  <!-- Live Stats -->
+  <div class="stats-bar">
+    <div class="stat-box">
+      <div class="stat-label">WPM</div>
+      <div class="stat-value" id="live-wpm">0<span>wpm</span></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Raw WPM</div>
+      <div class="stat-value" id="live-raw">0<span>wpm</span></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Accuracy</div>
+      <div class="stat-value" id="live-acc">100<span>%</span></div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Errors</div>
+      <div class="stat-value" id="live-err">0</div>
+    </div>
+  </div>
+
+  <!-- Mode Selector -->
+  <div class="modes">
+    <span class="mode-label">Time —</span>
+    <button class="mode-btn" data-time="15">15s</button>
+    <button class="mode-btn active" data-time="30">30s</button>
+    <button class="mode-btn" data-time="60">60s</button>
+    <button class="mode-btn" data-time="120">120s</button>
+  </div>
+
+  <!-- Timer -->
+  <div class="timer-ring">
+    <div id="time-display">30</div>
+  </div>
+
+  <!-- Typing Area -->
+  <div class="typing-container" id="typing-area" onclick="focusInput()">
+    <div class="progress-bar" id="progress-bar"></div>
+    <div id="word-display"></div>
+    <input type="text" id="hidden-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+    <div class="click-hint" id="click-hint">— click here or press any key to start —</div>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="result-title">Your Results</div>
+    <div class="result-wpm" id="res-wpm">0</div>
+    <div class="result-sub">words per minute</div>
+    <div class="grade" id="res-grade">—</div>
+    <div class="result-details">
+      <div class="result-item">
+        <span class="val" id="res-correct">0</span>
+        <span class="lbl">Correct</span>
+      </div>
+      <div class="result-item">
+        <span class="val" id="res-errors">0</span>
+        <span class="lbl">Errors</span>
+      </div>
+      <div class="result-item">
+        <span class="val" id="res-acc">0%</span>
+        <span class="lbl">Accuracy</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="restartTest()">↺ Try Again</button>
+      <button class="btn btn-ghost" onclick="shareResult()">↗ Share</button>
+    </div>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="actions" id="main-actions">
+    <button class="btn btn-primary" onclick="restartTest()">↺ Restart</button>
+  </div>
+
+  <footer>
+    TypeRush &mdash; built for speed &bull; press <kbd style="background:#1e1e1e;padding:2px 6px;border:1px solid #333;">Tab</kbd> to restart
+  </footer>
+</div>
+
+<script>
+const wordList = [
+  "the","be","to","of","and","a","in","that","have","it","for","not","on","with",
+  "he","as","you","do","at","this","but","his","by","from","they","we","say","her",
+  "she","or","an","will","my","one","all","would","there","their","what","so","up",
+  "out","if","about","who","get","which","go","me","when","make","can","like","time",
+  "no","just","him","know","take","people","into","year","your","good","some","could",
+  "them","see","other","than","then","now","look","only","come","its","over","think",
+  "also","back","after","use","two","how","our","work","first","well","way","even",
+  "new","want","because","any","these","give","day","most","us","great","between",
+  "need","large","often","hand","high","place","hold","free","real","life","few",
+  "north","open","seem","together","next","white","children","begin","got","walk",
+  "example","ease","paper","group","always","music","those","both","mark","book",
+  "letter","until","mile","river","car","feet","care","second","enough","plain",
+  "girl","usual","young","ready","above","ever","red","list","though","feel","talk",
+  "bird","soon","body","dog","family","direct","pose","leave","song","measure","door",
+  "product","black","short","numeral","class","wind","question","happen","complete",
+  "ship","area","half","rock","order","fire","south","problem","piece","told","knew",
+  "pass","since","top","whole","king","space","heard","best","hour","better","true",
+  "during","hundred","five","remember","step","early","hold","west","ground","interest"
+];
+
+let testDuration = 30;
+let timer = null;
+let timeLeft = 30;
+let started = false;
+let finished = false;
+let currentWordIndex = 0;
+let currentCharIndex = 0;
+let correctChars = 0;
+let wrongChars = 0;
+let totalTyped = 0;
+let errorCount = 0;
+let words = [];
+let wordStatuses = []; // array of char statuses per word
+let startTime = null;
+
+const wordDisplay = document.getElementById('word-display');
+const hiddenInput = document.getElementById('hidden-input');
+const timeDisplay = document.getElementById('time-display');
+const progressBar = document.getElementById('progress-bar');
+const clickHint = document.getElementById('click-hint');
+const results = document.getElementById('results');
+const mainActions = document.getElementById('main-actions');
+
+function generateWords(count = 80) {
+  let arr = [];
+  for (let i = 0; i < count; i++) {
+    arr.push(wordList[Math.floor(Math.random() * wordList.length)]);
+  }
+  return arr;
+}
+
+function renderWords() {
+  wordDisplay.innerHTML = '';
+  words.forEach((word, wi) => {
+    const wordEl = document.createElement('span');
+    wordEl.className = 'word';
+    wordEl.id = `word-${wi}`;
+    word.split('').forEach((ch, ci) => {
+      const charEl = document.createElement('span');
+      charEl.className = 'char pending';
+      charEl.id = `char-${wi}-${ci}`;
+      charEl.textContent = ch;
+      wordEl.appendChild(charEl);
+    });
+    wordDisplay.appendChild(wordEl);
+  });
+  setCursor(0, 0);
+}
+
+function setCursor(wi, ci) {
+  document.querySelectorAll('.char.cursor').forEach(el => el.classList.remove('cursor'));
+  const el = document.getElementById(`char-${wi}-${ci}`);
+  if (el) el.classList.add('cursor');
+}
+
+function scrollToCurrentWord() {
+  const wordEl = document.getElementById(`word-${currentWordIndex}`);
+  if (wordEl) {
+    const container = document.getElementById('typing-area');
+    const wordTop = wordEl.offsetTop;
+    const containerScrollTop = container.scrollTop;
+    if (wordTop > containerScrollTop + 120) {
+      wordEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+}
+
+function startTimer() {
+  startTime = Date.now();
+  timer = setInterval(() => {
+    timeLeft--;
+    timeDisplay.textContent = timeLeft;
+    if (timeLeft <= 5) timeDisplay.classList.add('urgent');
+    progressBar.style.width = ((testDuration - timeLeft) / testDuration * 100) + '%';
+    updateLiveStats();
+    if (timeLeft <= 0) endTest();
+  }, 1000);
+}
+
+function focusInput() {
+  hiddenInput.focus();
+}
+
+hiddenInput.addEventListener('focus', () => {
+  clickHint.style.display = 'none';
+});
+
+hiddenInput.addEventListener('keydown', (e) => {
+  if (finished) return;
+  if (e.key === 'Tab') { e.preventDefault(); restartTest(); return; }
+
+  if (!started) {
+    started = true;
+    startTimer();
+  }
+
+  const currentWord = words[currentWordIndex];
+
+  if (e.key === ' ') {
+    e.preventDefault();
+    // Move to next word
+    if (currentCharIndex === 0) return;
+    // Mark remaining chars as wrong
+    for (let i = currentCharIndex; i < currentWord.length; i++) {
+      const el = document.getElementById(`char-${currentWordIndex}-${i}`);
+      if (el) { el.classList.remove('pending'); el.classList.add('wrong'); }
+      errorCount++;
+    }
+    currentWordIndex++;
+    currentCharIndex = 0;
+    hiddenInput.value = '';
+    if (currentWordIndex >= words.length - 10) {
+      words = words.concat(generateWords(20));
+      renderWords();
+      setCursor(currentWordIndex, 0);
+    } else {
+      setCursor(currentWordIndex, 0);
+    }
+    scrollToCurrentWord();
+    return;
+  }
+
+  if (e.key === 'Backspace') {
+    if (currentCharIndex > 0) {
+      currentCharIndex--;
+      const el = document.getElementById(`char-${currentWordIndex}-${currentCharIndex}`);
+      if (el) { el.classList.remove('correct', 'wrong'); el.classList.add('pending'); }
+      setCursor(currentWordIndex, currentCharIndex);
+    }
+    return;
+  }
+
+  if (e.key.length !== 1) return;
+
+  if (currentCharIndex >= currentWord.length) return;
+
+  const charEl = document.getElementById(`char-${currentWordIndex}-${currentCharIndex}`);
+  if (!charEl) return;
+
+  totalTyped++;
+  if (e.key === currentWord[currentCharIndex]) {
+    charEl.classList.remove('pending'); charEl.classList.add('correct');
+    correctChars++;
+  } else {
+    charEl.classList.remove('pending'); charEl.classList.add('wrong');
+    wrongChars++;
+    errorCount++;
+  }
+  currentCharIndex++;
+  setCursor(currentWordIndex, currentCharIndex);
+});
+
+function updateLiveStats() {
+  const elapsed = started ? (Date.now() - startTime) / 60000 : 0.001;
+  const wpm = Math.round(correctChars / 5 / elapsed);
+  const rawWpm = Math.round(totalTyped / 5 / elapsed);
+  const acc = totalTyped > 0 ? Math.round((correctChars / totalTyped) * 100) : 100;
+  document.getElementById('live-wpm').innerHTML = `${wpm}<span>wpm</span>`;
+  document.getElementById('live-raw').innerHTML = `${rawWpm}<span>wpm</span>`;
+  document.getElementById('live-acc').innerHTML = `${acc}<span>%</span>`;
+  document.getElementById('live-err').textContent = errorCount;
+}
+
+function getGrade(wpm) {
+  if (wpm >= 120) return '🔥 ELITE';
+  if (wpm >= 90)  return '⚡ ADVANCED';
+  if (wpm >= 60)  return '✓ PROFICIENT';
+  if (wpm >= 40)  return '↑ AVERAGE';
+  return '→ BEGINNER';
+}
+
+function endTest() {
+  clearInterval(timer);
+  finished = true;
+  hiddenInput.blur();
+  progressBar.style.width = '100%';
+
+  const elapsed = (Date.now() - startTime) / 60000;
+  const wpm = Math.round(correctChars / 5 / elapsed);
+  const acc = totalTyped > 0 ? Math.round((correctChars / totalTyped) * 100) : 100;
+
+  document.getElementById('res-wpm').textContent = wpm;
+  document.getElementById('res-correct').textContent = correctChars;
+  document.getElementById('res-errors').textContent = errorCount;
+  document.getElementById('res-acc').textContent = acc + '%';
+  document.getElementById('res-grade').textContent = getGrade(wpm);
+
+  document.getElementById('typing-area').style.display = 'none';
+  mainActions.style.display = 'none';
+  results.classList.add('show');
+}
+
+function restartTest() {
+  clearInterval(timer);
+  timeLeft = testDuration;
+  started = false;
+  finished = false;
+  currentWordIndex = 0;
+  currentCharIndex = 0;
+  correctChars = 0;
+  wrongChars = 0;
+  totalTyped = 0;
+  errorCount = 0;
+  startTime = null;
+
+  timeDisplay.textContent = timeLeft;
+  timeDisplay.classList.remove('urgent');
+  progressBar.style.width = '0%';
+
+  document.getElementById('live-wpm').innerHTML = `0<span>wpm</span>`;
+  document.getElementById('live-raw').innerHTML = `0<span>wpm</span>`;
+  document.getElementById('live-acc').innerHTML = `100<span>%</span>`;
+  document.getElementById('live-err').textContent = '0';
+
+  words = generateWords(80);
+  renderWords();
+
+  results.classList.remove('show');
+  document.getElementById('typing-area').style.display = 'block';
+  mainActions.style.display = 'flex';
+  clickHint.style.display = 'block';
+  hiddenInput.value = '';
+  hiddenInput.focus();
+}
+
+function shareResult() {
+  const wpm = document.getElementById('res-wpm').textContent;
+  const acc = document.getElementById('res-acc').textContent;
+  const text = `I just typed ${wpm} WPM with ${acc} accuracy on TypeRush! ⌨️🔥 #TypeRush #TypingSpeed`;
+  if (navigator.share) {
+    navigator.share({ text });
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(text);
+    alert('Result copied to clipboard!');
+  }
+}
+
+// Mode buttons
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    testDuration = parseInt(btn.dataset.time);
+    restartTest();
+  });
+});
+
+// Global keypress to start
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') { e.preventDefault(); restartTest(); return; }
+  if (!finished && !started) focusInput();
+});
+
+// Init
+words = generateWords(80);
+renderWords();
+hiddenInput.focus();
+</script>
+</body>
+</html>
